@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import RESPUESTAS_ADMIN, requiere_admin
+from app.excepciones import RESPUESTA_VALIDACION
 from app.schemas.cliente import ClienteCreate, ClienteResponse, ClientePagina
 from app.schemas.pedido import PedidoResponse
 from app.repositories.clientes_repository import ClientesRepositorio
@@ -22,6 +23,7 @@ def crear_cliente(cliente: ClienteCreate, db: Session = Depends(get_db)):
     response_model=ClientePagina,
     summary="Listar clientes",
     description="Ejemplo con paginación: /clientes/?pagina=1&limite=10",
+    responses={422: RESPUESTA_VALIDACION},
 )
 def listar_clientes(
     pagina: int = Query(1, ge=1),

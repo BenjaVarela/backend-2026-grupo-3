@@ -110,7 +110,7 @@ Al ejecutar la API fuera de Compose, configura `DATABASE_URL` o las variables `P
 | Crear, actualizar o eliminar categorías y productos | Access Bearer de `admin` |
 | Consultar o gestionar clientes y pedidos | Access Bearer de `admin` |
 
-Swagger muestra el Bearer y los errores 401 y 403 de las operaciones protegidas. Las consultas de productos conservan filtros, orden y paginación.
+Swagger muestra el Bearer y los errores 401 y 403 de las operaciones protegidas. `GET /clientes/` y `GET /productos/` devuelven una página con `items`, `total`, `pagina`, `limite` y `total_paginas`. Ambos usan por defecto la página 1 y un límite de 20. `GET /productos/` admite filtro por `categoria` y orden por `id`, `nombre`, `precio` o `stock`. El total se calcula sobre los productos que cumplen el filtro.
 
 | Ruta | Entrada y resultado |
 | --- | --- |
@@ -134,3 +134,20 @@ Para demostrar la recuperación, registra una cuenta de prueba, inicia sesión y
 4. **Regla de negocio** (Validación de stock insuficiente con error controlado).
 5. **Consulta avanzada** mediante filtros, ordenamiento (`asc`/`desc`) y paginación con metadatos exactos (`items`, `total`, `pagina`, `limite`, `total_paginas`).
 6. **Persistencia** comprobada tras reiniciar el servicio de Uvicorn.
+
+### Casos para la colección de demostración
+
+Usa una base de prueba con los datos de demostración. Consulta los IDs de cliente, categoría y producto antes de preparar las solicitudes. Usa Bearer de administrador para las escrituras y para consultar clientes y pedidos.
+
+| Caso | Solicitud | Resultado esperado |
+| --- | --- | --- |
+| Listar clientes | `GET /clientes/?pagina=1&limite=1` | `200` con un cliente en `items` si hay datos. El `total` cuenta todos los clientes y `total_paginas` coincide con `total` para un límite de 1. |
+| Filtrar, ordenar y paginar productos | `GET /productos/?categoria=ID&ordenar_por=precio&direccion=asc&pagina=1&limite=1` | `200`, con el producto más barato de la categoría en `items` si hay datos. `total` y `total_paginas` cuentan solo los productos de esa categoría para un límite de 1. Un listado sin filtro admite productos con `categoria_id: null`. |
+| Orden inválido | `GET /productos/?ordenar_por=color` | `422` con `error.code` igual a `UNPROCESSABLE_ENTITY`. |
+| Categoría duplicada | Envía dos veces el mismo `{"nombre":"Bebidas de prueba"}` a `POST /categorias/`. Usa un nombre que aún no exista. | Primero `201` y luego `409` con `error.code` igual a `CONFLICT`, `error.message` y `error.details` vacío. Se guarda una sola categoría con ese nombre. |
+| Pedido válido | `POST /pedidos/` con `cliente_id`, `producto_id` y `cantidad: 2`. Elige un producto con al menos 2 unidades. | `201`, estado `pendiente` y total igual a dos veces el precio. Se guarda un pedido y el stock baja en 2. |
+| Pedido rechazado | Repite la solicitud con un cliente o producto inexistente, con `cantidad: 0` o con una cantidad válida mayor que el stock. | `404`, `422` o `409`, respectivamente. El stock y el número de pedidos se mantienen. |
+
+Para comprobar concurrencia y rollback en PostgreSQL, ejecuta `docker compose exec web python -m app.probar_pedidos` en la base de prueba. Debe terminar con un `201` y un `409`, stock 0 y un pedido en el caso simultáneo. En el fallo forzado debe conservar stock 5 y tener cero pedidos para ese producto. El script crea dos productos de prueba por ejecución.
+
+Para verificar permisos, cookies y el restablecimiento completo, sigue la [guía de pruebas de Docker y autenticación](docs/guia-pruebas-docker-auth.md). Oculta los valores de los tokens y cookies al compartir evidencias.

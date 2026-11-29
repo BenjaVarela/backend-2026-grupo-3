@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import RESPUESTAS_ADMIN, requiere_admin
+from app.excepciones import RESPUESTA_VALIDACION, RespuestaError
 from app.schemas.pedido import PedidoCreate, PedidoResponse, EstadoPedido
 from app.services.pedido_service import crear_pedido_servicio
 from app.repositories.pedidos_repository import PedidosRepositorio
@@ -10,10 +11,19 @@ router = APIRouter(
     prefix="/pedidos", tags=["Pedidos"], dependencies=[Depends(requiere_admin)], responses=RESPUESTAS_ADMIN
 )
 
-@router.post("/", response_model=PedidoResponse, status_code=201, summary="Crear pedido", responses={
-    404: {"description": "Cliente o producto no encontrado"},
-    409: {"description": "Stock insuficiente"},
-    },     
+@router.post(
+    "/",
+    response_model=PedidoResponse,
+    status_code=201,
+    summary="Crear pedido",
+    responses={
+        404: {"model": RespuestaError, "description": "Cliente o producto no encontrado."},
+        409: {
+            "model": RespuestaError,
+            "description": "Stock insuficiente o conflicto de integridad al guardar el pedido.",
+        },
+        422: RESPUESTA_VALIDACION,
+    },
 )
 def crear_pedido(pedido: PedidoCreate, db: Session = Depends(get_db)):
     return crear_pedido_servicio(pedido, db)

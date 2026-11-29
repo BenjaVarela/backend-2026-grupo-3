@@ -15,10 +15,10 @@ La persistencia de cuentas y sesiones está en [app/infrastructure/auth_models.p
 
 | Regla | Dónde se aplica | Estado |
 | --- | --- | --- |
-| Una compra requiere stock suficiente. | [Servicio de pedidos](../app/services/pedido_service.py) | Devuelve 409 cuando la cantidad supera el stock leído. La protección ante concurrencia requiere usar la lectura con bloqueo en el servicio. |
+| Una compra requiere stock suficiente. | [Servicio de pedidos](../app/services/pedido_service.py) | Lee el producto con bloqueo de fila en PostgreSQL y devuelve 409 si la cantidad supera el stock disponible. |
 | El servidor calcula el total del pedido a partir del precio y la cantidad. | [Servicio de pedidos](../app/services/pedido_service.py) | Implementada. |
 | Todo pedido nuevo queda pendiente. | [Servicio de pedidos](../app/services/pedido_service.py) | Implementada. |
-| Descontar stock y guardar el pedido requiere una sola transacción. | [Repositorio de productos](../app/repositories/productos_repository.py) y [repositorio de pedidos](../app/repositories/pedidos_repository.py) | Los repositorios admiten revertir las dos escrituras juntas. Falta conectar ese flujo al servicio de pedidos. |
+| Descontar stock y guardar el pedido requiere una sola transacción. | [Servicio de pedidos](../app/services/pedido_service.py) | Las dos escrituras se confirman juntas. Si falla el guardado, se revierten ambas. |
 
 ## Seis tipos de validación
 
