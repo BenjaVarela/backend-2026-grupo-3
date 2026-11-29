@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import RESPUESTA_401, RESPUESTAS_ADMIN, requiere_admin, usuario_actual
+from app.excepciones import RESPUESTA_VALIDACION
 from app.schemas.producto import ProductoCreate, ProductoUpdate, ProductoResponse, ProductoPagina
 from app.repositories.productos_repository import ProductosRepositorio
 from app.repositories.categorias_repository import CategoriasRepositorio
@@ -26,7 +27,7 @@ def crear_producto(producto: ProductoCreate, db: Session = Depends(get_db)):
     summary="Listar productos",
     description="Ejemplo con filtro, orden y paginación: /productos/?categoria=1&ordenar_por=precio&direccion=asc&pagina=1&limite=1",
     dependencies=[Depends(usuario_actual)],
-    responses=RESPUESTA_401,
+    responses={**RESPUESTA_401, 422: RESPUESTA_VALIDACION},
 )
 def listar_productos(
     categoria: Optional[int] = Query(None, description="Filtrar por ID de categoría"),

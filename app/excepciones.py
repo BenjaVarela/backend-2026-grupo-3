@@ -1,8 +1,33 @@
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy.exc import IntegrityError
+
+
+class DetalleValidacion(BaseModel):
+    loc: list[str | int]
+    type: str
+
+
+class ErrorAPI(BaseModel):
+    code: str
+    message: str
+    details: list[DetalleValidacion]
+
+
+class RespuestaError(BaseModel):
+    error: ErrorAPI
+
+
+RESPUESTA_VALIDACION = {
+    "model": RespuestaError,
+    "description": "Los datos no cumplen el esquema o las validaciones declaradas.",
+}
+
+MENSAJE_CONFLICTO_INTEGRIDAD = "El registro ya existe o rompe una relacion"
+
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     return JSONResponse(
@@ -42,8 +67,8 @@ async def integridad_exception_handler(request: Request, exc: IntegrityError):
         content={
             "error": {
                 "code": "CONFLICT",
-                "message": "El registro ya existe o rompe una relacion",
+                "message": MENSAJE_CONFLICTO_INTEGRIDAD,
                 "details": [],
-            } 
+            }
         },
     )
