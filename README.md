@@ -33,7 +33,7 @@ El sistema administra de forma persistente cuatro entidades principales: **Clien
 3. El sistema debe permitir administrar el inventario de productos vinculados a categorías.
 4. El sistema debe permitir registrar pedidos asociados a clientes específicos.
 5. El sistema debe permitir verificar la disponibilidad de stock antes de confirmar cualquier pedido.
-6. El sistema debe permitir filtrar, ordenar y paginar catálogos de productos y pedidos.
+6. El sistema debe permitir filtrar, ordenar y paginar productos, paginar clientes y filtrar pedidos por estado.
 7. El sistema debe permitir actualizar de manera segura los registros existentes.
 8. El sistema debe permitir eliminar registros con respuestas estructuradas en JSON.
 
@@ -151,3 +151,7 @@ Usa una base de prueba con los datos de demostración. Consulta los IDs de clien
 Para comprobar concurrencia y rollback en PostgreSQL, ejecuta `docker compose exec web python -m app.probar_pedidos` en la base de prueba. Debe terminar con un `201` y un `409`, stock 0 y un pedido en el caso simultáneo. En el fallo forzado debe conservar stock 5 y tener cero pedidos para ese producto. El script crea dos productos de prueba por ejecución.
 
 Para verificar permisos, cookies y el restablecimiento completo, sigue la [guía de pruebas de Docker y autenticación](docs/guia-pruebas-docker-auth.md). Oculta los valores de los tokens y cookies al compartir evidencias.
+
+## 7. Calidad y entrega
+
+Consulta la [guía de calidad y CI](docs/calidad-ci.md) para reproducir las pruebas unitarias, de integración y E2E, revisar los reportes y entregar a Kubero la imagen aprobada por GitHub Actions. El archivo [demo.http](demo.http) permite ejecutar la demostración manual en una instancia local.

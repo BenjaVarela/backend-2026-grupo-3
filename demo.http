@@ -1,0 +1,139 @@
+# Ejecuta de arriba abajo con REST Client en una instancia local de demostración.
+# Define DEMO_ADMIN_EMAIL y DEMO_ADMIN_PASSWORD en el .env local.
+# Cambia el sufijo para repetir el recorrido con clientes y categorías nuevos.
+@baseUrl = http://127.0.0.1:8000
+@sufijo = demo-01
+@noExiste = 2147483647
+
+### 200. Disponibilidad.
+GET {{baseUrl}}/health
+
+### 200. Iniciar sesión como administrador.
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{$dotenv DEMO_ADMIN_EMAIL}}",
+  "password": "{{$dotenv DEMO_ADMIN_PASSWORD}}"
+}
+
+### 201. Preparar cliente para el pedido.
+# @name cliente
+POST {{baseUrl}}/clientes/
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Cliente de demostración",
+  "email": "cliente-{{sufijo}}@example.com"
+}
+
+### 200. Una fila en items. total_paginas coincide con total cuando limite es 1.
+GET {{baseUrl}}/clientes/?pagina=1&limite=1
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+
+### 201. Crear categoría para el filtro.
+# @name categoria
+POST {{baseUrl}}/categorias/
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Bebidas {{sufijo}}"
+}
+
+### 409. Duplicar nombre. error.code igual a CONFLICT y error.details vacío.
+POST {{baseUrl}}/categorias/
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Bebidas {{sufijo}}"
+}
+
+### 201. Preparar el producto más barato, con stock suficiente para un solo pedido.
+# @name producto
+POST {{baseUrl}}/productos/
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Té verde",
+  "precio": 1000,
+  "stock": 2,
+  "categoria_id": {{categoria.response.body.$.id}}
+}
+
+### 201. Preparar un segundo producto de la misma categoría.
+POST {{baseUrl}}/productos/
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Café filtrado",
+  "precio": 2000,
+  "stock": 5,
+  "categoria_id": {{categoria.response.body.$.id}}
+}
+
+### 200. Solo el té en items, con total 2 y total_paginas 2.
+GET {{baseUrl}}/productos/?categoria={{categoria.response.body.$.id}}&ordenar_por=precio&direccion=asc&pagina=1&limite=1
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+
+### 422. Orden inválido. error.code igual a UNPROCESSABLE_ENTITY.
+GET {{baseUrl}}/productos/?ordenar_por=color
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+
+### 201. Pedido pendiente con monto_total 2000.
+# @name pedido
+POST {{baseUrl}}/pedidos/
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "cliente_id": {{cliente.response.body.$.id}},
+  "producto_id": {{producto.response.body.$.id}},
+  "cantidad": 2
+}
+
+### 404. Producto inexistente.
+POST {{baseUrl}}/pedidos/
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "cliente_id": {{cliente.response.body.$.id}},
+  "producto_id": {{noExiste}},
+  "cantidad": 1
+}
+
+### 422. Cantidad fuera del rango permitido.
+POST {{baseUrl}}/pedidos/
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "cliente_id": {{cliente.response.body.$.id}},
+  "producto_id": {{producto.response.body.$.id}},
+  "cantidad": 0
+}
+
+### 409. Stock insuficiente tras el primer pedido.
+POST {{baseUrl}}/pedidos/
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "cliente_id": {{cliente.response.body.$.id}},
+  "producto_id": {{producto.response.body.$.id}},
+  "cantidad": 1
+}
+
+### 200. El stock sigue en 0 después de los rechazos.
+GET {{baseUrl}}/productos/{{producto.response.body.$.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+
+### 200. El cliente nuevo conserva un solo pedido, con el ID del pedido exitoso.
+GET {{baseUrl}}/clientes/{{cliente.response.body.$.id}}/pedidos
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
