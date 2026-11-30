@@ -2,11 +2,11 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from unittest.mock import patch
 
-from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.database import SessionLocal
 from app.domain.models import Cliente, Pedido, Producto
+from app.domain.pedidos import ConflictoPedido, PersistenciaPedidoFallida
 from app.schemas.pedido import PedidoCreate
 from app.services import pedido_service
 
@@ -18,8 +18,8 @@ def pedir(cliente_id: int, producto_id: int, inicio: Barrier) -> int:
             pedido_service.crear_pedido_servicio(
                 PedidoCreate(cliente_id=cliente_id, producto_id=producto_id, cantidad=1), db
             )
-        except HTTPException as exc:
-            return exc.status_code
+        except ConflictoPedido:
+            return 409
     return 201
 
 
@@ -57,8 +57,8 @@ def probar_pedidos():
             pedido_service.crear_pedido_servicio(
                 PedidoCreate(cliente_id=cliente_id, producto_id=rollback_id, cantidad=2), db
             )
-        except HTTPException as exc:
-            assert exc.status_code == 500, exc.status_code
+        except PersistenciaPedidoFallida:
+            pass
         else:
             raise AssertionError("El pedido debía fallar al guardar.")
         guardar.assert_called_once()

@@ -11,14 +11,27 @@ class CategoriaBase(BaseModel):
 
 
 class CategoriaCreate(CategoriaBase):
-    pass
+    model_config = ConfigDict(json_schema_extra={"examples": [{"nombre": "Bebidas", "descripcion": "Cafés y tés"}]})
 
 
 class CategoriaResponse(CategoriaBase):
     id: int
     fecha_creacion: datetime
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "id": 1,
+                    "nombre": "Bebidas",
+                    "descripcion": "Cafés y tés",
+                    "estado_activo": True,
+                    "fecha_creacion": "2026-11-30T12:00:00",
+                }
+            ]
+        },
+    )
 
 
 CategoriaProductoBase = CategoriaBase

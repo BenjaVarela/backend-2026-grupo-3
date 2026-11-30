@@ -24,9 +24,30 @@ class RespuestaError(BaseModel):
 RESPUESTA_VALIDACION = {
     "model": RespuestaError,
     "description": "Los datos no cumplen el esquema o las validaciones declaradas.",
+    "content": {
+        "application/json": {
+            "example": {
+                "error": {
+                    "code": "UNPROCESSABLE_ENTITY",
+                    "message": "Los datos no cumplen el esquema o las validaciones declaradas",
+                    "details": [{"loc": ["body", "nombre"], "type": "missing"}],
+                }
+            }
+        }
+    },
 }
 
 MENSAJE_CONFLICTO_INTEGRIDAD = "El registro ya existe o rompe una relacion"
+RESPUESTA_INTEGRIDAD = {"model": RespuestaError, "description": "Registro duplicado o conflicto de integridad."}
+RESPUESTA_NO_ENCONTRADO = {"model": RespuestaError, "description": "El recurso solicitado no existe."}
+
+
+class EliminacionResponse(BaseModel):
+    mensaje: str
+    estado: str
+    model_config = {
+        "json_schema_extra": {"examples": [{"mensaje": "Registro eliminado exitosamente", "estado": "success"}]}
+    }
 
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):

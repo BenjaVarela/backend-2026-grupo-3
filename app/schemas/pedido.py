@@ -22,6 +22,45 @@ class PedidoCreate(PedidoBase):
 
 
 class PedidoResponse(PedidoBase):
+    cliente_id: int | None = Field(..., gt=0)
+    producto_id: int | None = Field(..., gt=0)
     id: int
     monto_total: float
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "examples": [
+                {"id": 1, "cliente_id": 1, "producto_id": 1, "cantidad": 2, "estado": "pendiente", "monto_total": 3000}
+            ]
+        },
+    )
+
+
+class PedidoPagina(BaseModel):
+    items: list[PedidoResponse]
+    total: int
+    pagina: int
+    limite: int
+    total_paginas: int
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "items": [
+                        {
+                            "id": 1,
+                            "cliente_id": 1,
+                            "producto_id": 1,
+                            "cantidad": 2,
+                            "estado": "pendiente",
+                            "monto_total": 3000,
+                        }
+                    ],
+                    "total": 1,
+                    "pagina": 1,
+                    "limite": 20,
+                    "total_paginas": 1,
+                }
+            ]
+        }
+    )

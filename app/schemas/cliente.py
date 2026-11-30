@@ -11,13 +11,18 @@ class ClienteBase(BaseModel):
 
 
 class ClienteCreate(ClienteBase):
-    pass
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"nombre": "Cliente de prueba", "email": "cliente@example.com"}]}
+    )
 
 
 class ClienteResponse(ClienteBase):
     id: int
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={"examples": [{"id": 1, "nombre": "Cliente de prueba", "email": "cliente@example.com"}]},
+    )
 
 
 class ClientePagina(BaseModel):
@@ -26,3 +31,16 @@ class ClientePagina(BaseModel):
     pagina: int
     limite: int
     total_paginas: int
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "items": [{"id": 1, "nombre": "Cliente de prueba", "email": "cliente@example.com"}],
+                    "total": 1,
+                    "pagina": 1,
+                    "limite": 20,
+                    "total_paginas": 1,
+                }
+            ]
+        }
+    )

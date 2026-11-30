@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import RESPUESTAS_ADMIN, requiere_admin
-from app.excepciones import RESPUESTA_VALIDACION
+from app.excepciones import RESPUESTA_INTEGRIDAD, RESPUESTA_NO_ENCONTRADO, RESPUESTA_VALIDACION, EliminacionResponse
 from app.repositories.clientes_repository import ClientesRepositorio
 from app.repositories.pedidos_repository import PedidosRepositorio
 from app.schemas.cliente import ClienteCreate, ClientePagina, ClienteResponse
@@ -16,8 +16,14 @@ router = APIRouter(
 )
 
 
-@router.post("/", response_model=ClienteResponse, status_code=201)
+@router.post(
+    "/",
+    response_model=ClienteResponse,
+    status_code=201,
+    responses={409: RESPUESTA_INTEGRIDAD, 422: RESPUESTA_VALIDACION},
+)
 def crear_cliente(cliente: ClienteCreate, db: Session = Depends(get_db)):
+    """Registra un cliente comercial con un correo único."""
     repo = ClientesRepositorio(db)
     return repo.guardar(cliente.model_dump())
 
@@ -47,8 +53,11 @@ def listar_clientes(
     }
 
 
-@router.get("/{cliente_id}", response_model=ClienteResponse)
+@router.get(
+    "/{cliente_id}", response_model=ClienteResponse, responses={404: RESPUESTA_NO_ENCONTRADO, 422: RESPUESTA_VALIDACION}
+)
 def obtener_cliente(cliente_id: int, db: Session = Depends(get_db)):
+    """Consulta los datos comerciales de un cliente por identificador."""
     repo = ClientesRepositorio(db)
     cliente = repo.obtener_por_id(cliente_id)
     if not cliente:
@@ -56,8 +65,13 @@ def obtener_cliente(cliente_id: int, db: Session = Depends(get_db)):
     return cliente
 
 
-@router.get("/{cliente_id}/pedidos", response_model=list[PedidoResponse])
+@router.get(
+    "/{cliente_id}/pedidos",
+    response_model=list[PedidoResponse],
+    responses={404: RESPUESTA_NO_ENCONTRADO, 422: RESPUESTA_VALIDACION},
+)
 def obtener_pedidos_de_cliente(cliente_id: int, db: Session = Depends(get_db)):
+    """Devuelve los pedidos asociados a un cliente existente."""
     clientes_repo = ClientesRepositorio(db)
     pedidos_repo = PedidosRepositorio(db)
 
@@ -65,12 +79,16 @@ def obtener_pedidos_de_cliente(cliente_id: int, db: Session = Depends(get_db)):
     if not cliente:
         raise HTTPException(status_code=404, detail="Cliente no encontrado")
 
-    todos = pedidos_repo.obtener_todas()
-    return [p for p in todos if p.cliente_id == cliente_id]
+    return pedidos_repo.obtener_todas(cliente_id=cliente_id)
 
 
-@router.put("/{cliente_id}", response_model=ClienteResponse)
+@router.put(
+    "/{cliente_id}",
+    response_model=ClienteResponse,
+    responses={404: RESPUESTA_NO_ENCONTRADO, 409: RESPUESTA_INTEGRIDAD, 422: RESPUESTA_VALIDACION},
+)
 def actualizar_cliente(cliente_id: int, cliente: ClienteCreate, db: Session = Depends(get_db)):
+    """Actualiza los datos comerciales de un cliente existente."""
     repo = ClientesRepositorio(db)
     actualizado = repo.actualizar(cliente_id, cliente.model_dump())
     if not actualizado:
@@ -78,8 +96,13 @@ def actualizar_cliente(cliente_id: int, cliente: ClienteCreate, db: Session = De
     return actualizado
 
 
-@router.delete("/{cliente_id}", status_code=200)
+@router.delete(
+    "/{cliente_id}",
+    response_model=EliminacionResponse,
+    responses={404: RESPUESTA_NO_ENCONTRADO, 422: RESPUESTA_VALIDACION},
+)
 def eliminar_cliente(cliente_id: int, db: Session = Depends(get_db)):
+    """Elimina un cliente y confirma la operación."""
     repo = ClientesRepositorio(db)
     if not repo.eliminar(cliente_id):
         raise HTTPException(status_code=404, detail="Cliente no encontrado")

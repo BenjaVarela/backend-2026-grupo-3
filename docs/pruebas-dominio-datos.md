@@ -28,10 +28,10 @@ Se ejecutó `seeders.py` dos veces.
 |---|---:|---:|
 | Categorías | 2 | 2 |
 | Clientes | 2 | 2 |
-| Productos | 2 | 2 |
+| Productos | 3 | 3 |
 | Pedidos | 2 | 2 |
 
-La segunda ejecución omitió la carga porque ya existían datos de negocio.
+La segunda ejecución omite la carga cuando ya existen datos de negocio. La categoría Bebidas Calientes contiene dos productos.
 
 ## Prueba de rollback
 
@@ -45,7 +45,7 @@ En ambos casos se conservó el stock original y la cantidad de pedidos. También
 
 En una sesión de PostgreSQL, lee un producto con `obtener_por_id(id, bloquear=True)` y cambia su stock con `commit=False`. En una segunda sesión, carga primero el mismo producto sin bloqueo y luego solicita la lectura con `bloquear=True`. La segunda lectura debe esperar al primer `commit()` y devolver el stock recién guardado incluso si el objeto ya estaba cargado en esa sesión.
 
-PostgreSQL registró el bloqueo de la segunda sesión y la lectura devolvió el stock actualizado después de confirmar la primera. Esta comprobación cubre el repositorio. El uso del bloqueo y del rollback desde `POST /pedidos/` está descrito en el [traspaso a Diego](dominio-reglas.md#traspaso-a-diego).
+PostgreSQL registró el bloqueo de la segunda sesión y la lectura devolvió el stock actualizado después de confirmar la primera. El uso del bloqueo y del rollback desde `POST /pedidos/` está descrito en las [reglas de negocio](dominio-reglas.md#reglas-de-negocio-comprobables).
 
 ## Migración con datos previos
 
@@ -65,4 +65,4 @@ Consulta y registra los valores completos de las cuatro tablas de negocio. Aplic
 docker compose -p cafeteria-dominio exec -e POSTGRES_DB=cafeteria_prueba_migracion web python -m alembic upgrade head
 ```
 
-Tras actualizar a `71fd6e842b19`, ambas consultas devolvieron las mismas dos filas por tabla con todos sus valores. Los dos pedidos conservaron sus vínculos con clientes y productos, y sus productos conservaron las categorías.
+Tras actualizar a `71fd6e842b19`, las consultas conservaron todos los registros y sus valores. Los dos pedidos conservaron sus vínculos con clientes y productos, y sus productos conservaron las categorías.

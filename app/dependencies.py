@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import jwt_secret
 from app.database import get_db
 from app.domain.auth import CredencialInvalida, Rol
+from app.excepciones import RespuestaError
 from app.infrastructure.auth_models import Usuario
 from app.infrastructure.security import TokensJWT
 from app.services.auth_service import AuthServicio
@@ -14,8 +15,8 @@ from app.services.auth_service import AuthServicio
 bearer = HTTPBearer(auto_error=False)
 DB = Annotated[Session, Depends(get_db)]
 
-RESPUESTA_401 = {401: {"description": "Se requiere una credencial válida."}}
-RESPUESTA_403 = {403: {"description": "La cuenta no tiene permiso para esta operación."}}
+RESPUESTA_401 = {401: {"model": RespuestaError, "description": "Se requiere una credencial válida."}}
+RESPUESTA_403 = {403: {"model": RespuestaError, "description": "La cuenta no tiene permiso para esta operación."}}
 RESPUESTAS_ADMIN = RESPUESTA_401 | RESPUESTA_403
 
 

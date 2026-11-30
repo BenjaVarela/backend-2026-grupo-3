@@ -13,7 +13,6 @@ from alembic import command
 ROOT = Path(__file__).resolve().parents[1]
 TEST_SECRET = "local-test-key-only-" + "x" * 32
 
-# Los módulos pueden importar app.database sin conectarse a PostgreSQL durante las unitarias.
 os.environ["DATABASE_URL"] = "postgresql+psycopg2://qa:qa@127.0.0.1:55432/unit_test"
 os.environ["JWT_SECRET"] = TEST_SECRET
 os.environ["COOKIE_SECURE"] = "false"

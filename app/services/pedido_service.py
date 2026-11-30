@@ -1,7 +1,7 @@
-from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.domain.pedidos import ConflictoPedido, PersistenciaPedidoFallida, ReferenciaPedidoInexistente
 from app.repositories.clientes_repository import ClientesRepositorio
 from app.repositories.pedidos_repository import PedidosRepositorio
 from app.repositories.productos_repository import ProductosRepositorio
@@ -15,14 +15,14 @@ def crear_pedido_servicio(pedido_data: PedidoCreate, db: Session):
 
     cliente = clientes_repo.obtener_por_id(pedido_data.cliente_id)
     if not cliente:
-        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+        raise ReferenciaPedidoInexistente("Cliente no encontrado")
 
     producto = productos_repo.obtener_bloqueado(pedido_data.producto_id)
     if not producto:
-        raise HTTPException(status_code=404, detail="Producto no encontrado")
+        raise ReferenciaPedidoInexistente("Producto no encontrado")
 
     if producto.stock < pedido_data.cantidad:
-        raise HTTPException(status_code=409, detail="Stock insuficiente")
+        raise ConflictoPedido("Stock insuficiente")
 
     monto_total = producto.precio * pedido_data.cantidad
 
@@ -48,11 +48,11 @@ def crear_pedido_servicio(pedido_data: PedidoCreate, db: Session):
         }
         db.commit()
 
-    except IntegrityError:
+    except IntegrityError as error:
         db.rollback()
-        raise HTTPException(status_code=409, detail="El pedido entra en conflicto con datos existentes")
-    except Exception:
+        raise ConflictoPedido("El pedido entra en conflicto con datos existentes") from error
+    except Exception as error:
         db.rollback()
-        raise HTTPException(status_code=500, detail="Error interno al procesar el pedido. No se alteró el stock.")
+        raise PersistenciaPedidoFallida("Error interno al procesar el pedido. No se alteró el stock.") from error
 
     return respuesta

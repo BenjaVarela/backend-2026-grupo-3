@@ -9,7 +9,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import allowed_origins, jwt_secret
 from app.dependencies import DB
-from app.excepciones import http_exception_handler, integridad_exception_handler, validation_exception_handler
+from app.excepciones import (
+    RespuestaError,
+    http_exception_handler,
+    integridad_exception_handler,
+    validation_exception_handler,
+)
 from app.routers import auth, categorias, clientes, pedidos, productos
 
 
@@ -37,8 +42,16 @@ app.include_router(productos.router)
 app.include_router(pedidos.router)
 
 
-@app.get("/health", tags=["Operación"], responses={503: {"description": "Base de datos no disponible."}})
-def health(db: DB):
+@app.get(
+    "/health",
+    tags=["Operación"],
+    responses={
+        200: {"content": {"application/json": {"example": {"status": "ok"}}}},
+        503: {"model": RespuestaError, "description": "Base de datos no disponible."},
+    },
+)
+def health(db: DB) -> dict[str, str]:
+    """Comprueba la disponibilidad de la API y su conexión con PostgreSQL."""
     try:
         db.execute(text("SELECT 1"))
     except SQLAlchemyError:

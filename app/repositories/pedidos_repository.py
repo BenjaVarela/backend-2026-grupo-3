@@ -7,8 +7,24 @@ class PedidosRepositorio:
     def __init__(self, db: Session):
         self.db = db
 
-    def obtener_todas(self):
-        return self.db.query(Pedido).all()
+    def obtener_todas(self, *, estado: str | None = None, cliente_id: int | None = None):
+        return self._consulta(estado=estado, cliente_id=cliente_id).order_by(Pedido.id).all()
+
+    def _consulta(self, *, estado: str | None = None, cliente_id: int | None = None):
+        consulta = self.db.query(Pedido)
+        if estado is not None:
+            consulta = consulta.filter(Pedido.estado == estado)
+        if cliente_id is not None:
+            consulta = consulta.filter(Pedido.cliente_id == cliente_id)
+        return consulta
+
+    def obtener_pagina(self, *, estado: str | None, ordenar_por: str, direccion: str, pagina: int, limite: int):
+        consulta = self._consulta(estado=estado)
+        total = consulta.count()
+        columna = {"id": Pedido.id, "cantidad": Pedido.cantidad, "monto_total": Pedido.monto_total}[ordenar_por]
+        orden = columna.desc() if direccion == "desc" else columna.asc()
+        items = consulta.order_by(orden, Pedido.id.asc()).offset((pagina - 1) * limite).limit(limite).all()
+        return items, total
 
     def obtener_por_id(self, pedido_id: int):
         return self.db.query(Pedido).filter(Pedido.id == pedido_id).first()

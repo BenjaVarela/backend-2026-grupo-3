@@ -26,12 +26,13 @@ def test_migraciones_relaciones_y_seeders_repetibles(db, monkeypatch):
         producto = sesion.get(Producto, pedido.producto_id)
         assert pedido in pedido.cliente.pedidos
         assert producto in producto.categoria.productos
+        assert len(producto.categoria.productos) == 2
         assert pedido.monto_total == producto.precio * pedido.cantidad
 
     with pytest.raises(IntegrityError), db.begin() as sesion:
         sesion.add(Producto(nombre="Sin relación válida", precio=500, stock=1, categoria_id=999))
     with db() as sesion:
-        assert sesion.scalar(select(func.count(Producto.id))) == 2
+        assert sesion.scalar(select(func.count(Producto.id))) == 3
 
 
 def test_categoria_duplicada_se_rechaza_y_se_conserva_el_original(admin, db):
@@ -132,3 +133,40 @@ def test_pedidos_concurrentes_y_rollback_en_postgresql(db, monkeypatch):
     with db.begin() as sesion:
         sesion.add(Cliente(nombre="Concurrencia", email="concurrencia@example.com"))
     probar_pedidos.probar_pedidos()
+
+
+def test_pedidos_filtrados_ordenados_y_paginados(admin):
+    cliente_id = crear(admin, "/clientes/", nombre="Cliente Uno", email="uno@example.com")["id"]
+    categoria_id = crear(admin, "/categorias/", nombre="Bebidas")["id"]
+    producto_id = crear(admin, "/productos/", nombre="Café", precio=1500, stock=10, categoria_id=categoria_id)["id"]
+    datos = {"cliente_id": cliente_id, "producto_id": producto_id}
+    menor = crear(admin, "/pedidos/", **datos, cantidad=1)
+    mayor = crear(admin, "/pedidos/", **datos, cantidad=2)
+    pagado = crear(admin, "/pedidos/", **datos, cantidad=3)
+    assert admin.patch(f"/pedidos/{pagado['id']}/estado", params={"estado": "pagado"}).is_success
+
+    assert admin.get("/pedidos/", params={"estado": "pendiente"}).json() == [menor, mayor]
+    filtros = {"estado": "pendiente", "ordenar_por": "monto_total", "direccion": "desc", "limite": 1}
+    assert admin.get("/pedidos/", params=filtros).json() == {
+        "items": [mayor],
+        "total": 2,
+        "pagina": 1,
+        "limite": 1,
+        "total_paginas": 2,
+    }
+    assert admin.get("/pedidos/", params=filtros | {"pagina": 2}).json()["items"] == [menor]
+    assert admin.get("/pedidos/", params=filtros | {"pagina": 3}).json()["items"] == []
+    assert admin.get("/pedidos/", params=filtros | {"ordenar_por": "color"}).status_code == 422
+
+
+def test_openapi_describe_los_errores_reales(admin):
+    contrato = admin.get("/openapi.json").json()
+    operaciones = contrato["paths"]
+    for ruta, metodo, codigo in [
+        ("/auth/registro", "post", "422"),
+        ("/categorias/{categoria_id}", "get", "404"),
+        ("/pedidos/", "get", "403"),
+        ("/pedidos/", "get", "422"),
+    ]:
+        esquema = operaciones[ruta][metodo]["responses"][codigo]["content"]["application/json"]["schema"]
+        assert esquema["$ref"] == "#/components/schemas/RespuestaError"

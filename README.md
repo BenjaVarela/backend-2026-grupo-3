@@ -1,6 +1,6 @@
 # Backend 2026 - Grupo 3
 
-API REST desarrollada para la gestión comercial y transaccional de un sistema de e-commerce e inventario, construida bajo estrictos estándares de arquitectura en capas, patrones de diseño y buenas prácticas de desarrollo backend.
+API REST para gestionar el catálogo, el inventario, los clientes y los pedidos de una cafetería universitaria.
 
 ## Integrantes y Responsabilidades
 
@@ -17,8 +17,9 @@ API REST desarrollada para la gestión comercial y transaccional de un sistema d
 Los administradores y operadores comerciales registran productos, clientes y transacciones de pedidos en planillas desconectadas o sistemas descentralizados, lo que genera inconsistencias en el stock disponible, falta de trazabilidad en las compras y tiempos elevados de auditoría operativa.
 
 ### P2. Actores
-* **Cliente / Comprador:** Actor que interactúa con el sistema para registrarse y emitir pedidos de compra.
-* **Administrador de Inventario / Operador:** Actor encargado de mantener actualizado el catálogo de productos, gestionar categorías y supervisar el estado de los pedidos y el stock.
+* **Cliente / Comprador:** Persona cuyos datos y pedidos registra el personal de la cafetería.
+* **Administrador / Operador:** Cuenta autorizada para gestionar el catálogo, el inventario, los clientes y los pedidos.
+* **Usuario autenticado:** Cuenta con acceso de lectura al catálogo y a la gestión de su propia sesión.
 
 ### P3. Consecuencias
 * Venta de productos sin stock físico real debido al desfase en la actualización manual de inventarios.
@@ -33,18 +34,23 @@ El sistema administra de forma persistente cuatro entidades principales: **Clien
 3. El sistema debe permitir administrar el inventario de productos vinculados a categorías.
 4. El sistema debe permitir registrar pedidos asociados a clientes específicos.
 5. El sistema debe permitir verificar la disponibilidad de stock antes de confirmar cualquier pedido.
-6. El sistema permite filtrar, ordenar y paginar productos, paginar clientes y filtrar pedidos por estado. La [matriz de continuidad](docs/retroalimentacion.md#comprobaciones-de-continuidad) vincula estas operaciones con sus pruebas.
+6. El sistema debe permitir filtrar, ordenar y paginar productos y pedidos, y paginar clientes.
 7. El sistema debe permitir actualizar de manera segura los registros existentes.
 8. El sistema debe permitir eliminar registros con respuestas estructuradas en JSON.
 
 ### P6. Exclusiones de Alcance
 * No incluye pasarela de pagos real ni procesamiento de tarjetas de crédito transaccionales externas.
 * No incluye interfaz gráfica de usuario (Frontend web o móvil), limitándose al contrato OpenAPI y pruebas de integración.
+* No incluye boletas electrónicas ni un sistema de facturación tributaria.
 
 ### P7. Criterios de Aceptación
-* La API responde con códigos de estado HTTP correctos (200, 201, 400, 404, 409, 422).
-* Los datos persisten de manera íntegra en la base de datos tras reiniciar la aplicación.
-* Las consultas con filtros, ordenamientos y paginación devuelven la estructura de metadatos exacta exigida.
+* Una categoría válida se crea con `201`, se consulta con `200` y un nombre duplicado devuelve `409`.
+* Las referencias inexistentes devuelven `404` y los datos fuera del esquema devuelven `422` con la estructura de error documentada.
+* Las consultas paginadas devuelven `items`, `total`, `pagina`, `limite` y `total_paginas`. Los totales corresponden a los resultados filtrados.
+* Con una unidad en stock, dos pedidos simultáneos producen un solo pedido aceptado y stock final cero.
+* Un registro conserva su ID y contenido al recrear solo la API.
+* Crear una categoría devuelve `401` sin Bearer, `403` para el rol usuario y `201` para el rol administrador con datos válidos.
+* El restablecimiento válido invalida la contraseña y las sesiones anteriores. El segundo uso del JWT se rechaza.
 
 ## 2. Tecnologías y Stack Tecnológico
 
@@ -110,7 +116,16 @@ Al ejecutar la API fuera de Compose, configura `DATABASE_URL` o las variables `P
 | Crear, actualizar o eliminar categorías y productos | Access Bearer de `admin` |
 | Consultar o gestionar clientes y pedidos | Access Bearer de `admin` |
 
-Swagger muestra el Bearer y los errores 401 y 403 de las operaciones protegidas. `GET /clientes/` y `GET /productos/` devuelven una página con `items`, `total`, `pagina`, `limite` y `total_paginas`. Ambos usan por defecto la página 1 y un límite de 20. `GET /productos/` admite filtro por `categoria` y orden por `id`, `nombre`, `precio` o `stock`. El total se calcula sobre los productos que cumplen el filtro.
+| Recurso | Colección | Rutas individuales |
+| --- | --- | --- |
+| Categorías | `GET`, `POST /categorias/` | `GET`, `PUT`, `DELETE /categorias/{categoria_id}` |
+| Clientes | `GET`, `POST /clientes/` | `GET`, `PUT`, `DELETE /clientes/{cliente_id}` y `GET /clientes/{cliente_id}/pedidos` |
+| Productos | `GET`, `POST /productos/` | `GET`, `PUT`, `DELETE /productos/{producto_id}` |
+| Pedidos | `GET`, `POST /pedidos/` | `GET`, `DELETE /pedidos/{pedido_id}` y `PATCH /pedidos/{pedido_id}/estado` |
+
+Swagger documenta el Bearer, los esquemas y los errores de las operaciones protegidas. Clientes y productos devuelven una página con `items`, `total`, `pagina`, `limite` y `total_paginas`. La página predeterminada es 1, con límite 20. Productos admite filtro por `categoria` y orden por `id`, `nombre`, `precio` o `stock`.
+
+`GET /pedidos/` acepta `estado`. Al indicar `pagina`, `limite`, `ordenar_por` o `direccion`, devuelve la misma estructura paginada. Ofrece orden por `id`, `cantidad` o `monto_total` y calcula el total después de filtrar. Ejemplo: `GET /pedidos/?estado=pendiente&ordenar_por=monto_total&direccion=desc&pagina=1&limite=10`. La consulta sin parámetros de paginación u orden devuelve una lista.
 
 | Ruta | Entrada y resultado |
 | --- | --- |
@@ -147,6 +162,7 @@ Usa una base de prueba con los datos de demostración. Consulta los IDs de clien
 | Categoría duplicada | Envía dos veces el mismo `{"nombre":"Bebidas de prueba"}` a `POST /categorias/`. Usa un nombre que aún no exista. | Primero `201` y luego `409` con `error.code` igual a `CONFLICT`, `error.message` y `error.details` vacío. Se guarda una sola categoría con ese nombre. |
 | Pedido válido | `POST /pedidos/` con `cliente_id`, `producto_id` y `cantidad: 2`. Elige un producto con al menos 2 unidades. | `201`, estado `pendiente` y total igual a dos veces el precio. Se guarda un pedido y el stock baja en 2. |
 | Pedido rechazado | Repite la solicitud con un cliente o producto inexistente, con `cantidad: 0` o con una cantidad válida mayor que el stock. | `404`, `422` o `409`, respectivamente. El stock y el número de pedidos se mantienen. |
+| Ordenar y paginar pedidos | `GET /pedidos/?estado=pendiente&ordenar_por=monto_total&direccion=desc&pagina=1&limite=1` | `200` con el pedido pendiente de mayor monto y un total calculado solo sobre los pendientes. |
 
 Para comprobar concurrencia y rollback en PostgreSQL, ejecuta `docker compose exec web python -m app.probar_pedidos` en la base de prueba. Debe terminar con un `201` y un `409`, stock 0 y un pedido en el caso simultáneo. En el fallo forzado debe conservar stock 5 y tener cero pedidos para ese producto. El script crea dos productos de prueba por ejecución.
 

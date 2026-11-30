@@ -1,6 +1,3 @@
-# Ejecuta de arriba abajo con REST Client en una instancia local de demostración.
-# Define DEMO_ADMIN_EMAIL y DEMO_ADMIN_PASSWORD en el .env local.
-# Cambia el sufijo para repetir el recorrido con clientes y categorías nuevos.
 @baseUrl = http://127.0.0.1:8000
 @sufijo = demo-01
 @noExiste = 2147483647
@@ -136,4 +133,8 @@ Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
 
 ### 200. El cliente nuevo conserva un solo pedido, con el ID del pedido exitoso.
 GET {{baseUrl}}/clientes/{{cliente.response.body.$.id}}/pedidos
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+
+### 200. Página de pedidos pendientes ordenados por monto, con total filtrado.
+GET {{baseUrl}}/pedidos/?estado=pendiente&ordenar_por=monto_total&direccion=desc&pagina=1&limite=1
 Authorization: Bearer {{loginAdmin.response.body.$.access_token}}

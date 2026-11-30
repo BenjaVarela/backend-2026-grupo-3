@@ -9,7 +9,9 @@ class ProductoBase(BaseModel):
 
 
 class ProductoCreate(ProductoBase):
-    pass
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"nombre": "Café", "precio": 1500, "stock": 8, "categoria_id": 1}]}
+    )
 
 
 class ProductoUpdate(BaseModel):
@@ -17,12 +19,16 @@ class ProductoUpdate(BaseModel):
     precio: float | None = Field(None, gt=0)
     stock: int | None = Field(None, ge=0)
     categoria_id: int | None = Field(None, gt=0)
+    model_config = ConfigDict(json_schema_extra={"examples": [{"precio": 1600, "stock": 12}]})
 
 
 class ProductoResponse(ProductoBase):
     categoria_id: int | None = None
     id: int
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={"examples": [{"id": 1, "nombre": "Café", "precio": 1500, "stock": 8, "categoria_id": 1}]},
+    )
 
 
 class ProductoPagina(BaseModel):

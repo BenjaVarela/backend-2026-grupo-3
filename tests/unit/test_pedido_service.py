@@ -2,9 +2,9 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
+from app.domain.pedidos import ConflictoPedido, ReferenciaPedidoInexistente
 from app.schemas.pedido import PedidoCreate
 from app.services import pedido_service
 
@@ -34,8 +34,11 @@ def test_pedido_calcula_monto_y_confirma_stock_y_pedido_juntos(pedido):
     db.commit.assert_called_once_with()
 
 
-@pytest.mark.parametrize("caso, codigo", [("cliente", 404), ("producto", 404), ("stock", 409)])
-def test_pedido_rechazado_no_escribe_stock_ni_pedido(pedido, caso, codigo):
+@pytest.mark.parametrize(
+    "caso, error_esperado",
+    [("cliente", ReferenciaPedidoInexistente), ("producto", ReferenciaPedidoInexistente), ("stock", ConflictoPedido)],
+)
+def test_pedido_rechazado_no_escribe_stock_ni_pedido(pedido, caso, error_esperado):
     db, clientes, productos, pedidos = pedido
     if caso == "cliente":
         clientes.obtener_por_id.return_value = None
@@ -44,10 +47,9 @@ def test_pedido_rechazado_no_escribe_stock_ni_pedido(pedido, caso, codigo):
     else:
         productos.obtener_bloqueado.return_value.stock = 1
 
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(error_esperado):
         pedido_service.crear_pedido_servicio(PedidoCreate(cliente_id=1, producto_id=2, cantidad=2), db)
 
-    assert error.value.status_code == codigo
     productos.actualizar.assert_not_called()
     pedidos.guardar.assert_not_called()
     db.commit.assert_not_called()
@@ -57,9 +59,8 @@ def test_error_de_integridad_revierte_el_pedido(pedido):
     db, _, _, pedidos = pedido
     pedidos.guardar.side_effect = IntegrityError(None, None, RuntimeError())
 
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(ConflictoPedido):
         pedido_service.crear_pedido_servicio(PedidoCreate(cliente_id=1, producto_id=2, cantidad=2), db)
 
-    assert error.value.status_code == 409
     db.rollback.assert_called_once_with()
     db.commit.assert_not_called()

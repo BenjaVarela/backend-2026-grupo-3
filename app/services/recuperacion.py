@@ -15,5 +15,4 @@ def procesar_recuperacion(email: str, jwt: TokensJWT) -> None:
         if correo:
             enviar_correo_recuperacion(*correo)
     except Exception as error:
-        # Las excepciones SMTP pueden incluir datos del mensaje.
         logger.error("No se pudo procesar el correo de recuperación (%s).", type(error).__name__)

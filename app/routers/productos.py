@@ -6,12 +6,19 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import RESPUESTA_401, RESPUESTAS_ADMIN, requiere_admin, usuario_actual
-from app.excepciones import RESPUESTA_VALIDACION
+from app.excepciones import (
+    RESPUESTA_INTEGRIDAD,
+    RESPUESTA_NO_ENCONTRADO,
+    RESPUESTA_VALIDACION,
+    EliminacionResponse,
+    RespuestaError,
+)
 from app.repositories.categorias_repository import CategoriasRepositorio
 from app.repositories.productos_repository import ProductosRepositorio
 from app.schemas.producto import ProductoCreate, ProductoPagina, ProductoResponse, ProductoUpdate
 
 router = APIRouter(prefix="/productos", tags=["Productos"])
+RESPUESTA_CATEGORIA_INVALIDA = {"model": RespuestaError, "description": "La categoría indicada no existe."}
 
 
 @router.post(
@@ -19,9 +26,15 @@ router = APIRouter(prefix="/productos", tags=["Productos"])
     response_model=ProductoResponse,
     status_code=201,
     dependencies=[Depends(requiere_admin)],
-    responses=RESPUESTAS_ADMIN,
+    responses={
+        **RESPUESTAS_ADMIN,
+        400: RESPUESTA_CATEGORIA_INVALIDA,
+        409: RESPUESTA_INTEGRIDAD,
+        422: RESPUESTA_VALIDACION,
+    },
 )
 def crear_producto(producto: ProductoCreate, db: Session = Depends(get_db)):
+    """Agrega un producto a una categoría existente con su precio y stock inicial."""
     repo = ProductosRepositorio(db)
     categorias_repo = CategoriasRepositorio(db)
 
@@ -58,9 +71,13 @@ def listar_productos(
 
 
 @router.get(
-    "/{producto_id}", response_model=ProductoResponse, dependencies=[Depends(usuario_actual)], responses=RESPUESTA_401
+    "/{producto_id}",
+    response_model=ProductoResponse,
+    dependencies=[Depends(usuario_actual)],
+    responses={**RESPUESTA_401, 404: RESPUESTA_NO_ENCONTRADO, 422: RESPUESTA_VALIDACION},
 )
 def obtener_producto(producto_id: int, db: Session = Depends(get_db)):
+    """Consulta un producto por identificador."""
     repo = ProductosRepositorio(db)
     producto = repo.obtener_por_id(producto_id)
     if not producto:
@@ -72,9 +89,16 @@ def obtener_producto(producto_id: int, db: Session = Depends(get_db)):
     "/{producto_id}",
     response_model=ProductoResponse,
     dependencies=[Depends(requiere_admin)],
-    responses=RESPUESTAS_ADMIN,
+    responses={
+        **RESPUESTAS_ADMIN,
+        400: RESPUESTA_CATEGORIA_INVALIDA,
+        404: RESPUESTA_NO_ENCONTRADO,
+        409: RESPUESTA_INTEGRIDAD,
+        422: RESPUESTA_VALIDACION,
+    },
 )
 def actualizar_producto(producto_id: int, producto: ProductoUpdate, db: Session = Depends(get_db)):
+    """Modifica los campos enviados de un producto. Una categoría nula quita su asociación."""
     repo = ProductosRepositorio(db)
     categorias_repo = CategoriasRepositorio(db)
     datos = producto.model_dump(exclude_unset=True)
@@ -89,8 +113,14 @@ def actualizar_producto(producto_id: int, producto: ProductoUpdate, db: Session 
     return actualizado
 
 
-@router.delete("/{producto_id}", status_code=200, dependencies=[Depends(requiere_admin)], responses=RESPUESTAS_ADMIN)
+@router.delete(
+    "/{producto_id}",
+    response_model=EliminacionResponse,
+    dependencies=[Depends(requiere_admin)],
+    responses={**RESPUESTAS_ADMIN, 404: RESPUESTA_NO_ENCONTRADO, 409: RESPUESTA_INTEGRIDAD, 422: RESPUESTA_VALIDACION},
+)
 def eliminar_producto(producto_id: int, db: Session = Depends(get_db)):
+    """Elimina un producto y confirma la operación."""
     repo = ProductosRepositorio(db)
     if not repo.eliminar(producto_id):
         raise HTTPException(status_code=404, detail="Producto no encontrado")

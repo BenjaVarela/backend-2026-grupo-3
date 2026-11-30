@@ -101,7 +101,6 @@ class AuthServicio:
         if usuario_id is None:
             raise CredencialInvalida
 
-        # Login, rotación, logout y reset toman el mismo bloqueo antes de modificar sesiones.
         usuario = self.repo.usuario_por_id(usuario_id, bloquear=True)
         refresh = self.repo.refresh(token_hash)
         if not usuario or not usuario.activo or not refresh:

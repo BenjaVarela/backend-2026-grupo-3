@@ -13,10 +13,11 @@ def run_seeders():
         cafe = Producto(
             nombre="Cafe Americano", precio=1500.0, stock=10, categoria=Categoria(nombre="Bebidas Calientes")
         )
+        te = Producto(nombre="Té verde", precio=1200.0, stock=12, categoria=cafe.categoria)
         medialuna = Producto(nombre="Medialuna", precio=800.0, stock=15, categoria=Categoria(nombre="Pasteleria"))
         carlos = Cliente(nombre="Carlos", email="carlos@example.com")
         maria = Cliente(nombre="Maria", email="maria@example.com")
-        db.add_all([cafe, medialuna, carlos, maria])
+        db.add_all([cafe, te, medialuna, carlos, maria])
         db.flush()
         db.add_all(
             [

@@ -2,8 +2,8 @@
 
 | Cambio | Dónde revisar |
 | --- | --- |
-| Docker Compose con API, PostgreSQL, Adminer y Mailpit. Volumen de datos, chequeos de disponibilidad y servicio de migración. | [docker-compose.yml](../docker-compose.yml), [Dockerfile](../docker/Dockerfile), [.env.example](../.env.example) |
-| API ejecutada con usuario sin privilegios, dependencias fijadas y archivos locales excluidos de la imagen. | [Dockerfile](../docker/Dockerfile), [requirements.txt](../requirements.txt), [.dockerignore](../.dockerignore) |
+| Docker Compose con API, PostgreSQL, Adminer y Mailpit. Volumen de datos, chequeos de disponibilidad y servicio de migración. | [docker-compose.yml](../docker-compose.yml), [Dockerfile](../Dockerfile), [.env.example](../.env.example) |
+| API ejecutada con usuario sin privilegios, dependencias fijadas y archivos locales excluidos de la imagen. | [Dockerfile](../Dockerfile), [requirements.txt](../requirements.txt), [.dockerignore](../.dockerignore) |
 | Registro, login con Argon2id, bloqueo de intentos y acceso según rol. Las cuentas de acceso son independientes de los clientes comerciales. | [Rutas](../app/routers/auth.py), [esquemas](../app/schemas/auth.py), [permisos](../app/dependencies.py), [comando administrativo](../app/crear_admin.py) |
 | Access JWT, cookie refresh, rotación, protección CSRF y logout. | [Servicio](../app/services/auth_service.py), [transporte HTTP](../app/http_security.py), [firma y hashes](../app/infrastructure/security.py) |
 | Recuperación por correo con JWT de un solo uso y revocación de sesiones. | [Recuperación](../app/services/recuperacion.py), [servicio de autenticación](../app/services/auth_service.py), [migración](../alembic/versions/71fd6e842b19_agrega_autenticacion.py) |
