@@ -10,7 +10,6 @@ from argon2.low_level import Type
 
 from app.domain.auth import CredencialInvalida
 
-
 _HASHER = PasswordHasher(type=Type.ID)
 _ALGORITHM = "HS256"
 

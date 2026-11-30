@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+
 from app.domain.models import Producto
 
 
@@ -48,7 +49,9 @@ class ProductosRepositorio:
         self.db.commit()
         return True
 
-    def obtener_con_filtros_y_paginacion(self, categoria_id=None, ordenar_por=None, direccion="asc", pagina=1, limite=20):
+    def obtener_con_filtros_y_paginacion(
+        self, categoria_id=None, ordenar_por=None, direccion="asc", pagina=1, limite=20
+    ):
         query = self.db.query(self.model)
 
         if categoria_id is not None:
@@ -68,9 +71,4 @@ class ProductosRepositorio:
         return items, total
 
     def obtener_bloqueado(self, producto_id: int):
-        return (
-            self.db.query(self.model)
-            .filter(self.model.id == producto_id)
-            .with_for_update()
-            .first()
-        )
+        return self.db.query(self.model).filter(self.model.id == producto_id).with_for_update().first()

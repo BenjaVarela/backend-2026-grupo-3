@@ -1,5 +1,7 @@
 from sqlalchemy.orm import Session
+
 from app.domain.models import Cliente
+
 
 class ClientesRepositorio:
     def __init__(self, db: Session):
@@ -7,7 +9,7 @@ class ClientesRepositorio:
 
     def obtener_todos(self):
         return self.db.query(Cliente).all()
-    
+
     def obtener_con_paginacion(self, pagina=1, limite=20):
         query = self.db.query(Cliente).order_by(Cliente.id)
         total = query.count()

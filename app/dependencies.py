@@ -11,7 +11,6 @@ from app.infrastructure.auth_models import Usuario
 from app.infrastructure.security import TokensJWT
 from app.services.auth_service import AuthServicio
 
-
 bearer = HTTPBearer(auto_error=False)
 DB = Annotated[Session, Depends(get_db)]
 

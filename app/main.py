@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import allowed_origins, jwt_secret
 from app.dependencies import DB
-from app.excepciones import http_exception_handler, validation_exception_handler, integridad_exception_handler
+from app.excepciones import http_exception_handler, integridad_exception_handler, validation_exception_handler
 from app.routers import auth, categorias, clientes, pedidos, productos
 
 

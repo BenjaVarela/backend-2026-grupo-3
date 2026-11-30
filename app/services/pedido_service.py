@@ -1,10 +1,12 @@
-from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
-from app.schemas.pedido import PedidoCreate
-from app.repositories.productos_repository import ProductosRepositorio
-from app.repositories.pedidos_repository import PedidosRepositorio
-from app.repositories.clientes_repository import ClientesRepositorio
+from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.repositories.clientes_repository import ClientesRepositorio
+from app.repositories.pedidos_repository import PedidosRepositorio
+from app.repositories.productos_repository import ProductosRepositorio
+from app.schemas.pedido import PedidoCreate
+
 
 def crear_pedido_servicio(pedido_data: PedidoCreate, db: Session):
     productos_repo = ProductosRepositorio(db)
@@ -32,7 +34,7 @@ def crear_pedido_servicio(pedido_data: PedidoCreate, db: Session):
             "producto_id": pedido_data.producto_id,
             "cantidad": pedido_data.cantidad,
             "monto_total": monto_total,
-            "estado": "pendiente"
+            "estado": "pendiente",
         }
 
         resultado = pedidos_repo.guardar(nuevo_pedido, commit=False)
@@ -53,4 +55,4 @@ def crear_pedido_servicio(pedido_data: PedidoCreate, db: Session):
         db.rollback()
         raise HTTPException(status_code=500, detail="Error interno al procesar el pedido. No se alteró el stock.")
 
-    return respuesta       
+    return respuesta

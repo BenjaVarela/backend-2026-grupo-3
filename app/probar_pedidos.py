@@ -47,9 +47,12 @@ def probar_pedidos():
     assert (resultados, stock, pedidos) == ([201, 409], 0, 1), (resultados, stock, pedidos)
     print("Pedidos simultáneos:", resultados, "stock:", stock, "pedidos:", pedidos)
 
-    with patch.object(
-        pedido_service.PedidosRepositorio, "guardar", side_effect=RuntimeError("fallo forzado")
-    ) as guardar, SessionLocal() as db:
+    with (
+        patch.object(
+            pedido_service.PedidosRepositorio, "guardar", side_effect=RuntimeError("fallo forzado")
+        ) as guardar,
+        SessionLocal() as db,
+    ):
         try:
             pedido_service.crear_pedido_servicio(
                 PedidoCreate(cliente_id=cliente_id, producto_id=rollback_id, cantidad=2), db

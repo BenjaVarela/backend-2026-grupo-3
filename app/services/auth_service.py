@@ -55,9 +55,7 @@ class AuthServicio:
         self.repo = AuthRepositorio(db)
         self.jwt = jwt
 
-    def _emitir_sesion(
-        self, usuario: Usuario, familia: str, expira: int, ahora: int
-    ) -> SesionEmitida:
+    def _emitir_sesion(self, usuario: Usuario, familia: str, expira: int, ahora: int) -> SesionEmitida:
         refresh = token_urlsafe(32)
         self.db.add(
             RefreshToken(token_hash=hash_refresh(refresh), usuario_id=usuario.id, familia=familia, expira=expira)

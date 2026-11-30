@@ -1,9 +1,9 @@
 from fastapi import Request
-from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy.exc import IntegrityError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 class DetalleValidacion(BaseModel):
@@ -33,14 +33,9 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     return JSONResponse(
         status_code=exc.status_code,
         headers=exc.headers,
-        content={
-            "error": {
-                "code": "HTTP_ERROR",
-                "message": str(exc.detail),
-                "details": []
-            }
-        }
+        content={"error": {"code": "HTTP_ERROR", "message": str(exc.detail), "details": []}},
     )
+
 
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     detalles = []
@@ -56,10 +51,11 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
             "error": {
                 "code": "UNPROCESSABLE_ENTITY",
                 "message": "Los datos no cumplen el esquema o las validaciones declaradas",
-                "details": detalles
+                "details": detalles,
             }
-        }
+        },
     )
+
 
 async def integridad_exception_handler(request: Request, exc: IntegrityError):
     return JSONResponse(

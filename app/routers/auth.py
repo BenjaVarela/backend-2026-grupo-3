@@ -10,14 +10,15 @@ from app.schemas.auth import AccessResponse, Identificador, Login, Mensaje, Regi
 from app.services.auth_service import registrar_usuario
 from app.services.recuperacion import procesar_recuperacion
 
-
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 VALIDAR_ORIGEN = [Depends(verificar_origen)]
 PROTEGER_COOKIE = [Depends(verificar_origen), Depends(proteger_cookie)]
 RESPUESTA_CSRF = {403: {"description": "Origen o cabecera CSRF inválidos."}}
 
 
-@router.post("/registro", response_model=UsuarioResponse, status_code=201, responses={409: {"description": "Correo en uso."}})
+@router.post(
+    "/registro", response_model=UsuarioResponse, status_code=201, responses={409: {"description": "Correo en uso."}}
+)
 def registro(datos: Registro, db: DB):
     try:
         return registrar_usuario(db, datos.email, datos.password.get_secret_value())

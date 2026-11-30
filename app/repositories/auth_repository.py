@@ -29,6 +29,4 @@ class AuthRepositorio:
         self.db.execute(consulta.values(revocado=True))
 
     def borrar_refresh_vencidos(self, usuario_id: int, ahora: int) -> None:
-        self.db.execute(
-            delete(RefreshToken).where(RefreshToken.usuario_id == usuario_id, RefreshToken.expira <= ahora)
-        )
+        self.db.execute(delete(RefreshToken).where(RefreshToken.usuario_id == usuario_id, RefreshToken.expira <= ahora))

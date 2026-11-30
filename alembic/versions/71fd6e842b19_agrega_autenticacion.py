@@ -1,6 +1,7 @@
 """Agrega cuentas y sesiones sin modificar los datos de negocio."""
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "71fd6e842b19"
