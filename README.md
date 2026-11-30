@@ -170,3 +170,11 @@ docker compose -p cafeteria-qa -f compose.test.yml down
 ~~~
 
 Consulta la [guía de calidad, promoción y reversión](docs/calidad-ci.md) y la [matriz de retroalimentación y continuidad](docs/retroalimentacion.md) para localizar las evidencias. Ejecuta [demo.http](demo.http) contra una instancia local de demostración.
+
+## 8. Entrega final y defensa
+
+La API institucional está disponible por HTTPS. La [evidencia de entrega](docs/evidencia-entrega.md) vincula la aplicación de Kubero con el commit, la imagen, los reportes de calidad y los registros de arranque. También explica cómo fijar el tag `v1.0` en el commit que se entregue.
+
+- [API en Kubero UCT](https://backend-2026-grupo-3.inf.uct.cl/health)
+- [Swagger institucional](https://backend-2026-grupo-3.inf.uct.cl/docs)
+- [Presentación de defensa en PDF](docs/presentacion-final.pdf)
