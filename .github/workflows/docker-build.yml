@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       simular_fallo:
-        description: Simular un fallo de calidad para comprobar el bloqueo de la imagen
+        description: Exigir 100 % de cobertura para demostrar que el umbral bloquea la construcción
         type: boolean
         default: false
 
@@ -44,11 +44,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Simular rechazo de calidad
-        if: github.event_name == 'workflow_dispatch' && inputs.simular_fallo
-        run: |
-          echo "::error::Fallo de calidad controlado. La construcción debe quedar omitida."
-          exit 1
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14.10'
@@ -63,10 +58,21 @@ jobs:
       - name: Ejecutar linter
         run: python -m ruff check .
       - name: Ejecutar pruebas y exigir cobertura mínima
-        run: >-
-          python -m pytest tests -v --junitxml=reports/junit.xml
-          --cov --cov-report=term-missing
-          --cov-report=xml:reports/coverage.xml --cov-report=html:reports/html
+        env:
+          SIMULAR_FALLO: ${{ github.event_name == 'workflow_dispatch' && inputs.simular_fallo }}
+        run: |
+          umbral=()
+          if [[ "$SIMULAR_FALLO" == 'true' ]]; then
+            umbral=(--cov-fail-under=100)
+          fi
+          python -m pytest tests -v --junitxml=reports/junit.xml --cov --cov-report=term-missing \
+            --cov-report=xml:reports/coverage.xml --cov-report=html:reports/html "${umbral[@]}"
+      - name: Resumir aprobadas y fallidas por nivel
+        if: '!cancelled()'
+        run: |
+          if [[ -f reports/junit.xml ]]; then
+            python tests/reporte_resultados.py reports/junit.xml | tee reports/resultados.md >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Publicar reportes
         if: '!cancelled()'
         uses: actions/upload-artifact@v6
