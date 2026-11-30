@@ -3,6 +3,7 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 
+
 def enviar_correo_recuperacion(destinatario: str, token: str) -> None:
     mensaje = EmailMessage()
     mensaje["Subject"] = "Recuperación de contraseña de Cafetería"

@@ -1,0 +1,20 @@
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+
+[tool.coverage.run]
+source = ["alembic", "app", "seeders"]
+branch = true
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 85
+precision = 2
+show_missing = true

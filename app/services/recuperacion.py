@@ -5,7 +5,6 @@ from app.infrastructure.mail import enviar_correo_recuperacion
 from app.infrastructure.security import TokensJWT
 from app.services.auth_service import AuthServicio
 
-
 logger = logging.getLogger(__name__)
 
 

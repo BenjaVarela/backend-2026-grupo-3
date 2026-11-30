@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
 
 class ProductoBase(BaseModel):
     nombre: str = Field(..., min_length=1)
@@ -6,8 +7,10 @@ class ProductoBase(BaseModel):
     stock: int = Field(..., ge=0)
     categoria_id: int = Field(..., gt=0)
 
+
 class ProductoCreate(ProductoBase):
     pass
+
 
 class ProductoUpdate(BaseModel):
     nombre: str | None = Field(None, min_length=1)
@@ -15,11 +18,12 @@ class ProductoUpdate(BaseModel):
     stock: int | None = Field(None, ge=0)
     categoria_id: int | None = Field(None, gt=0)
 
+
 class ProductoResponse(ProductoBase):
     categoria_id: int | None = None
     id: int
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 class ProductoPagina(BaseModel):
     items: list[ProductoResponse]

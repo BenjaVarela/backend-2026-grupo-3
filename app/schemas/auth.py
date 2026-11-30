@@ -4,7 +4,6 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 
 from app.domain.auth import PASSWORD_MAX, PASSWORD_MIN, Rol
 
-
 Email = Annotated[EmailStr, Field(max_length=254)]
 Password = Annotated[SecretStr, Field(min_length=PASSWORD_MIN, max_length=PASSWORD_MAX)]
 

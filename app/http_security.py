@@ -9,7 +9,6 @@ from app.domain.auth import ACCESS_TTL
 from app.schemas.auth import AccessResponse
 from app.services.auth_service import SesionEmitida
 
-
 COOKIE = "refresh_token"
 COOKIE_PATH = "/auth"
 refresh_cookie = APIKeyCookie(
