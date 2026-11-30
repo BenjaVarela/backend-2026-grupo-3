@@ -57,6 +57,16 @@ Los casos automatizan comprobaciones descritas en [pruebas de dominio y datos](p
 
 ## Traspaso y promoción en Kubero UCT
 
+### Despliegue automático desde `main`
+
+Después de que pasan las verificaciones, CI publica la imagen con su SHA. El trabajo **Desplegar imagen aprobada en Kubero** mueve `ghcr.io/benjavarela/grupo-3:latest` al mismo digest, comprueba esa coincidencia y solicita el reinicio. La publicación y el despliegue se ejecutan únicamente tras un push a `main`. Las promociones se ejecutan de una en una. Si `main` ya avanzó, la ejecución anterior omite el despliegue.
+
+En Kubero, la aplicación de producción debe usar la estrategia Docker con `ghcr.io/benjavarela/grupo-3:latest` y política de descarga `Always` para obtener la imagen promovida al reiniciar. El secreto `KUBERO_TOKEN` de GitHub Actions autoriza la solicitud. El resultado del trabajo registra el digest de la imagen y la aceptación del reinicio. Para verificar el resultado en producción, comprueba el digest que está ejecutando Kubero, `/health` y `/docs`.
+
+### Verificación de la entrega y promoción manual
+
+Usa la promoción manual para fijar una versión concreta. Para retomar el despliegue automático, vuelve a configurar la etiqueta `latest` y la política `Always` en Kubero.
+
 1. Entrega a Benjamín Varela el PR integrado, el SHA final de `main`, los enlaces del CI verde y del fallo controlado, los reportes y `image-ref.txt`.
 2. Usa el artefacto de una ejecución verde de tipo `push` en `main`. Comprueba que el SHA de la ejecución coincide con `commit` en el artefacto y guarda la referencia del despliegue anterior para poder recuperarlo.
 3. Configura en Kubero la estrategia Docker con la imagen aprobada. Usa la referencia por digest si la instancia admite ese formato. Si la interfaz pide repositorio y etiqueta, usa el repositorio GHCR y el SHA del artefacto, y verifica el digest de la imagen que descarga el clúster. Comprueba que Kubero posee acceso de lectura al paquete. [Documentación de Kubero](https://www.kubero.dev/docs/usermanual/deployment/).
