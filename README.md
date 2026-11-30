@@ -177,4 +177,3 @@ La API institucional está disponible por HTTPS. La [evidencia de entrega](docs/
 
 - [API en Kubero UCT](https://backend-2026-grupo-3.inf.uct.cl/health)
 - [Swagger institucional](https://backend-2026-grupo-3.inf.uct.cl/docs)
-- [Presentación de defensa en PDF](docs/presentacion-final.pdf)
