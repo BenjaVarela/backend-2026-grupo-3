@@ -33,7 +33,7 @@ El sistema administra de forma persistente cuatro entidades principales: **Clien
 3. El sistema debe permitir administrar el inventario de productos vinculados a categorías.
 4. El sistema debe permitir registrar pedidos asociados a clientes específicos.
 5. El sistema debe permitir verificar la disponibilidad de stock antes de confirmar cualquier pedido.
-6. El sistema debe permitir filtrar, ordenar y paginar catálogos de productos y pedidos. La comprobación del alcance y el estado de esta acción quedan en la [matriz de continuidad](docs/retroalimentacion.md#comprobaciones-de-continuidad).
+6. El sistema permite filtrar, ordenar y paginar productos, paginar clientes y filtrar pedidos por estado. La [matriz de continuidad](docs/retroalimentacion.md#comprobaciones-de-continuidad) vincula estas operaciones con sus pruebas.
 7. El sistema debe permitir actualizar de manera segura los registros existentes.
 8. El sistema debe permitir eliminar registros con respuestas estructuradas en JSON.
 
