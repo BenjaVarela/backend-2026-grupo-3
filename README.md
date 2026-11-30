@@ -33,7 +33,7 @@ El sistema administra de forma persistente cuatro entidades principales: **Clien
 3. El sistema debe permitir administrar el inventario de productos vinculados a categorías.
 4. El sistema debe permitir registrar pedidos asociados a clientes específicos.
 5. El sistema debe permitir verificar la disponibilidad de stock antes de confirmar cualquier pedido.
-6. El sistema debe permitir filtrar, ordenar y paginar productos, paginar clientes y filtrar pedidos por estado.
+6. El sistema debe permitir filtrar, ordenar y paginar catálogos de productos y pedidos. La comprobación del alcance y el estado de esta acción quedan en la [matriz de continuidad](docs/retroalimentacion.md#comprobaciones-de-continuidad).
 7. El sistema debe permitir actualizar de manera segura los registros existentes.
 8. El sistema debe permitir eliminar registros con respuestas estructuradas en JSON.
 
@@ -154,4 +154,19 @@ Para verificar permisos, cookies y el restablecimiento completo, sigue la [guía
 
 ## 7. Calidad y entrega
 
-Consulta la [guía de calidad y CI](docs/calidad-ci.md) para reproducir las pruebas unitarias, de integración y E2E, revisar los reportes y entregar a Kubero la imagen aprobada por GitHub Actions. El archivo [demo.http](demo.http) permite ejecutar la demostración manual en una instancia local.
+Con Python 3.14.10 en un entorno virtual, instala las dependencias y ejecuta los controles desde la raíz. Levanta PostgreSQL y Mailpit de prueba antes de integración y E2E.
+
+~~~bash
+python -m pip install -r requirements-dev.txt
+python -m ruff format --check .
+python -m ruff check .
+python -m pytest tests/unit -v
+docker compose -p cafeteria-qa -f compose.test.yml up -d --wait
+python -m pytest tests/integration -v
+python -m pytest tests/e2e -v
+python -m pytest tests -v --junitxml=reports/junit.xml --cov --cov-report=term-missing --cov-report=xml:reports/coverage.xml --cov-report=html:reports/html
+python tests/reporte_resultados.py reports/junit.xml
+docker compose -p cafeteria-qa -f compose.test.yml down
+~~~
+
+Consulta la [guía de calidad, promoción y reversión](docs/calidad-ci.md) y la [matriz de retroalimentación y continuidad](docs/retroalimentacion.md) para localizar las evidencias. Ejecuta [demo.http](demo.http) contra una instancia local de demostración.

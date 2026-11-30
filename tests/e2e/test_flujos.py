@@ -36,14 +36,22 @@ def token_del_correo(mailpit, email):
     pytest.fail("Mailpit no recibió el correo de recuperación para la cuenta de prueba.")
 
 
-def test_sesion_operacion_protegida_y_logout(api, cuenta):
+def test_sesion_crea_y_consulta_categoria_y_cierra_sesion(api, cuenta_admin):
     sin_bearer = api.get("/productos/")
     assert sin_bearer.status_code == 401
     assert sin_bearer.headers["WWW-Authenticate"] == "Bearer"
-    assert login(api, cuenta, "incorrecta").status_code == 401
+    assert login(api, cuenta_admin, "incorrecta").status_code == 401
 
-    sesion = login(api, cuenta)
-    assert api.get("/productos/", headers=bearer(sesion)).status_code == 200
+    sesion = login(api, cuenta_admin)
+    acceso = bearer(sesion)
+    datos = {"nombre": f"Sesión {uuid4().hex}"}
+    creada = api.post("/categorias/", json=datos, headers=acceso)
+    assert creada.status_code == 201
+    categoria = creada.json()
+    consulta = api.get(f"/categorias/{categoria['id']}", headers=acceso)
+    assert consulta.status_code == 200
+    assert consulta.json() == categoria
+    assert categoria["nombre"] == datos["nombre"]
     cookie = sesion.headers["set-cookie"].lower()
     assert all(atributo in cookie for atributo in ("httponly", "samesite=lax", "path=/auth"))
     assert api.post("/auth/refresh").status_code == 403
@@ -51,7 +59,7 @@ def test_sesion_operacion_protegida_y_logout(api, cuenta):
 
     anterior = api.cookies.get(COOKIE)
     renovada = api.post("/auth/refresh", headers=CSRF)
-    assert api.get("/auth/me", headers=bearer(renovada)).json()["email"] == cuenta
+    assert api.get("/auth/me", headers=bearer(renovada)).json()["email"] == cuenta_admin
     refresh = api.cookies.get(COOKIE)
     assert refresh and refresh != anterior
     assert api.post("/auth/logout", headers=CSRF).status_code == 204
@@ -84,6 +92,7 @@ def test_recuperacion_por_mailpit_cambia_clave_e_invalida_credenciales(api, cuen
 
 def test_usuario_y_admin_tienen_permisos_distintos_en_la_misma_accion(api, cuenta, cuenta_admin):
     datos = {"nombre": f"Demo {uuid4().hex}"}
+    assert api.post("/categorias/", json=datos).status_code == 401
     usuario = bearer(login(api, cuenta))
     assert api.get("/categorias/", headers=usuario).status_code == 200
     assert api.post("/categorias/", json=datos, headers=usuario).status_code == 403

@@ -112,6 +112,36 @@ def test_consumir_recuperacion_persiste_hash_nuevo_e_invalida_sesiones(db, token
         assert verificar_password(NUEVA_CLAVE, usuario.password_hash)
 
 
+@pytest.mark.parametrize("caso, codigo", [("firma", 400), ("vencido", 400), ("proposito", 400), ("otra_cuenta", 422)])
+def test_restablecimiento_rechazado_conserva_cuentas_y_permiso(cliente, db, tokens, caso, codigo):
+    with db() as sesion:
+        origen = registrar_usuario(sesion, EMAIL, CLAVE)
+        destino = registrar_usuario(sesion, "otra@example.com", CLAVE)
+        _, token = AuthServicio(sesion, tokens).preparar_recuperacion(EMAIL)
+        usuario_id, otro_id = origen.id, destino.id
+        hashes = {origen.id: origen.password_hash, destino.id: destino.password_hash}
+
+    claims = tokens.validar(token, "password_reset", "jti")
+    solicitud = {"token": token, "nueva_password": NUEVA_CLAVE}
+    if caso == "firma":
+        datos, firma = token.rsplit(".", 1)
+        solicitud["token"] = f"{datos}.{'B' if firma.startswith('A') else 'A'}{firma[1:]}"
+    elif caso == "vencido":
+        solicitud["token"] = tokens.emitir(usuario_id, "password_reset", int(time()) - 1, jti=claims["jti"])
+    elif caso == "proposito":
+        solicitud["token"] = tokens.emitir(usuario_id, "access", claims["exp"], jti=claims["jti"])
+    else:
+        solicitud["usuario_id"] = otro_id
+
+    assert cliente.post("/auth/restablecer", json=solicitud).status_code == codigo
+    with db() as sesion:
+        origen = sesion.get(Usuario, usuario_id)
+        destino = sesion.get(Usuario, otro_id)
+        assert {origen.id: origen.password_hash, destino.id: destino.password_hash} == hashes
+        assert (origen.version_acceso, destino.version_acceso) == (0, 0)
+        assert (origen.reset_jti, destino.reset_jti) == (claims["jti"], None)
+
+
 def test_cli_admin_persiste_rol_y_rechaza_duplicado(db, monkeypatch):
     monkeypatch.setattr(crear_admin, "SessionLocal", db)
     monkeypatch.setattr(crear_admin, "getpass", lambda _: CLAVE)
