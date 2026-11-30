@@ -1,0 +1,26 @@
+services:
+  postgres-test:
+    image: postgres:15.20-alpine3.23
+    environment:
+      POSTGRES_USER: qa
+      POSTGRES_PASSWORD: qa
+    ports:
+      - 127.0.0.1:55432:5432
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "qa", "-d", "postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  mailpit-test:
+    image: axllent/mailpit:v1.31.4
+    ports:
+      - 127.0.0.1:11025:1025
+      - 127.0.0.1:18025:8025
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
